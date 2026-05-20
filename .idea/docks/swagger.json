@@ -1,0 +1,42 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "description": "Программные модули информационной системы учета заявок на исправление ошибок ПО.",
+    "title": "ИС Учета заявок",
+    "version": "1.0"
+  },
+  "basePath": "/api",
+  "paths": {
+    "/tickets": {
+      "get": {
+        "tags": ["Заявки"],
+        "summary": "Получить список заявок",
+        "responses": {
+          "200": { "description": "Успешный запрос списка" }
+        }
+      },
+      "post": {
+        "tags": ["Заявки"],
+        "summary": "Создать новую заявку",
+        "parameters": [
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "title": { "type": "string", "example": "Ошибка авторизации" },
+                "description": { "type": "string", "example": "Кнопка входа не реагирует на клик" },
+                "severity": { "type": "string", "example": "High" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "201": { "description": "Заявка успешно создана" }
+        }
+      }
+    }
+  }
+}
