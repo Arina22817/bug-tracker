@@ -6,18 +6,26 @@
     "version": "1.0"
   },
   "basePath": "/api",
+  "host": "localhost:8080",
+  "schemes": [
+    "http"
+  ],
   "paths": {
     "/tickets": {
       "get": {
         "tags": ["Заявки"],
-        "summary": "Получить список заявок",
+        "summary": "Получить список заявок (Read)",
+        "description": "Возвращает массив всех зарегистрированных дефектов ПО с поддержкой жадной загрузки авторов из PostgreSQL.",
         "responses": {
-          "200": { "description": "Успешный запрос списка" }
+          "200": {
+            "description": "Успешный запрос списка дефектов"
+          }
         }
       },
       "post": {
         "tags": ["Заявки"],
-        "summary": "Создать новую заявку",
+        "summary": "Создать новую заявку (Create)",
+        "description": "Регистрирует новый дефект в системе. Поля title, severity и author_id проходят обязательную валидацию.",
         "parameters": [
           {
             "in": "body",
@@ -26,15 +34,80 @@
             "schema": {
               "type": "object",
               "properties": {
-                "title": { "type": "string", "example": "Ошибка авторизации" },
-                "description": { "type": "string", "example": "Кнопка входа не реагирует на клик" },
-                "severity": { "type": "string", "example": "High" }
+                "title": { "type": "string", "example": "Ошибка авторизации через AD" },
+                "description": { "type": "string", "example": "Форма входа сбрасывает активную сессию пользователя при отправке." },
+                "severity": { "type": "string", "example": "High" },
+                "author_id": { "type": "integer", "example": 1 }
               }
             }
           }
         ],
         "responses": {
-          "201": { "description": "Заявка успешно создана" }
+          "201": {
+            "description": "Заявка успешно сохранена в СУБД"
+          },
+          "400": {
+            "description": "Ошибка валидации входных данных (отсутствуют обязательные поля)"
+          }
+        }
+      }
+    },
+    "/tickets/{id}/status": {
+      "put": {
+        "tags": ["Заявки"],
+        "summary": "Обновить статус заявки (Update)",
+        "description": "Изменяет текущий статус дефекта и автоматически генерирует лог транзакции в таблицу аудит-контроля ticket_histories.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "description": "Идентификатор заявки (ID)"
+          },
+          {
+            "in": "body",
+            "name": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": { "type": "string", "example": "In Progress" }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Статус успешно изменен, транзакция залогирована"
+          },
+          "404": {
+            "description": "Заявка с указанным ID не найдена в базе данных"
+          }
+        }
+      }
+    },
+    "/tickets/{id}": {
+      "delete": {
+        "tags": ["Заявки"],
+        "summary": "Мягкое каскадное удаление дефекта (Delete)",
+        "description": "Реализует паттерн безопасного удаления Soft Delete. Запись не пропадает из СУБД, но помечается флагом deleted_at и скрывается из GET запросов.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "type": "integer",
+            "description": "Идентификатор удаляемой заявки"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Запись успешно скрыта через паттерн Soft Delete"
+          },
+          "404": {
+            "description": "Целевая запись для удаления не найдена"
+          }
         }
       }
     }

@@ -1,6 +1,7 @@
-version: "3.8"
+version: '3.8'
 
 services:
+  # Сервер базы данных PostgreSQL
   db:
     image: postgres:15-alpine
     container_name: bug_tracker_db
@@ -12,16 +13,32 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-    restart: always
+    networks:
+      - bug_tracker_network
+    restart: unless-stopped
+    # Проверка, что база данных готова принимать соединения
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bug_tracker"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
 
+  # Наш бэкенд-сервер на Go (Gin + Swagger)
   app:
     build: .
     container_name: bug_tracker_app
     ports:
       - "8080:8080"
-    depends_on:
+    environment:
+      - DB_HOST=db
       - db
-    restart: on-failure
+    networks:
+      - bug_tracker_network
+    restart: always
 
 volumes:
   pgdata:
+
+networks:
+  bug_tracker_network:
+    driver: bridge
